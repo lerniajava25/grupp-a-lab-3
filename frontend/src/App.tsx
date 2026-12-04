@@ -16,7 +16,7 @@ function App() {
           return response.json()
         })
         .then((data) => setAreas(data))
-        .catch(() => setError('Kunde inte ansluta till backend'))
+        .catch(() => setError('Kunde inte hämta områden'))
         .finally(() => setLoading(false))
   }, [])
 
