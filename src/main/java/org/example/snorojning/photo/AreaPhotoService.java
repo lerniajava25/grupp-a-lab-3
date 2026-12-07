@@ -1,5 +1,6 @@
 package org.example.snorojning.photo;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
@@ -24,14 +25,17 @@ public class AreaPhotoService {
     private final AreaService areaService;
     private final AreaPhotoRepository photoRepository;
     private final ObjectStorageService objectStorageService;
+    private final SnowImageAnalysisService snowImageAnalysisService;
 
     public AreaPhotoService(
             AreaService areaService,
             AreaPhotoRepository photoRepository,
-            ObjectStorageService objectStorageService) {
+            ObjectStorageService objectStorageService,
+            SnowImageAnalysisService snowImageAnalysisService) {
         this.areaService = areaService;
         this.photoRepository = photoRepository;
         this.objectStorageService = objectStorageService;
+        this.snowImageAnalysisService = snowImageAnalysisService;
     }
 
     public PhotoResponse upload(UUID areaId, MultipartFile file) {
@@ -52,14 +56,21 @@ public class AreaPhotoService {
 
         Area area = areaService.findArea(areaId);
         String objectKey = areaId + "/" + UUID.randomUUID() + extension;
-        try (InputStream inputStream = file.getInputStream()) {
-            objectStorageService.put(objectKey, contentType, inputStream, file.getSize());
+        byte[] image;
+        try {
+            image = file.getBytes();
+        } catch (IOException exception) {
+            throw new StorageException("Kunde inte läsa den uppladdade bilden.", exception);
+        }
+        try (InputStream inputStream = new ByteArrayInputStream(image)) {
+            objectStorageService.put(objectKey, contentType, inputStream, image.length);
         } catch (IOException exception) {
             throw new StorageException("Kunde inte läsa den uppladdade bilden.", exception);
         }
 
         AreaPhoto photo = new AreaPhoto(area, objectKey, safeFilename(file.getOriginalFilename()),
                 contentType, file.getSize());
+        photo.setSnowAnalysis(snowImageAnalysisService.analyze(image, contentType));
         return response(photoRepository.save(photo), areaId);
     }
 
@@ -84,7 +95,8 @@ public class AreaPhotoService {
 
     private PhotoResponse response(AreaPhoto photo, UUID areaId) {
         return new PhotoResponse(photo.getId(), photo.getOriginalFilename(), photo.getContentType(),
-                photo.getSize(), photo.getCreatedAt(), "/api/areas/" + areaId + "/photos/" + photo.getId());
+                photo.getSize(), photo.getCreatedAt(), "/api/areas/" + areaId + "/photos/" + photo.getId(),
+                photo.getContainsSnow(), photo.getSnowAnalysisStatus());
     }
 
     private String safeFilename(String filename) {

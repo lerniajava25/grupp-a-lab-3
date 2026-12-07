@@ -7,6 +7,8 @@ import org.example.snorojning.area.Area;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -38,6 +40,13 @@ public class AreaPhoto {
 
     @Column(nullable = false)
     private long size;
+
+    @Column
+    private Boolean containsSnow;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 32)
+    private SnowAnalysisStatus snowAnalysisStatus = SnowAnalysisStatus.NOT_CONFIGURED;
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -76,6 +85,19 @@ public class AreaPhoto {
 
     public long getSize() {
         return size;
+    }
+
+    public Boolean getContainsSnow() {
+        return containsSnow;
+    }
+
+    public SnowAnalysisStatus getSnowAnalysisStatus() {
+        return snowAnalysisStatus == null ? SnowAnalysisStatus.NOT_CONFIGURED : snowAnalysisStatus;
+    }
+
+    public void setSnowAnalysis(SnowAnalysisResult result) {
+        this.containsSnow = result.containsSnow();
+        this.snowAnalysisStatus = result.status();
     }
 
     public Instant getCreatedAt() {
