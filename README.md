@@ -51,41 +51,6 @@ npm run dev
 
 Frontendens utvecklingsserver finns vanligtvis på `http://localhost:5173`. Ollama-modellen samt databas- och S3-inställningar kan ändras med miljövariablerna `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` och `S3_BUCKET`.
 
-## Använd Docker-tjänster på en annan dator vid lokal utveckling
-
-PostgreSQL/PostGIS, Garage och Ollama kan köras på en annan dator medan backend och frontend körs som utvecklingsprocesser. Docker-värden behöver `compose.yaml`, `garage.toml` och en egen `.secrets/garage-rpc-secret`; skapa RPC-hemligheten enligt stegen ovan på värddatorn. Skapa även en ignorerad `.env`-fil i projektroten på värddatorn, med en privat IP-adress som är nåbar från appdatorn och egna starka hemligheter:
-
-```dotenv
-HOST_BIND_ADDRESS=192.168.1.20
-DATABASE_PASSWORD=byt-till-ett-unikt-langt-losenord
-S3_ACCESS_KEY=byt-till-en-egen-access-key
-S3_SECRET_KEY=byt-till-en-egen-lang-hemlighet
-```
-
-Byt `192.168.1.20` mot Docker-värdens privata LAN- eller VPN-adress. Ange lösenordet innan den första starten; ändring av `DATABASE_PASSWORD` ändrar inte lösenordet i en redan initialiserad PostgreSQL-volym. Starta tjänsterna och hämta modellen på Docker-värden:
-
-```shell
-docker compose up -d postgres garage ollama
-docker compose exec ollama ollama pull gemma3:4b
-```
-
-På datorn som kör backend anger du samma databas- och S3-uppgifter och Docker-värdens adress. Exempel i samma terminal som backendstarten:
-
-```shell
-export DOCKER_HOST_IP=192.168.1.20
-export DATABASE_URL="jdbc:postgresql://${DOCKER_HOST_IP}:5432/snorojning"
-export DATABASE_USERNAME=snorojning
-export DATABASE_PASSWORD='samma-losenord-som-pa-docker-varden'
-export S3_ENDPOINT="http://${DOCKER_HOST_IP}:3900"
-export S3_ACCESS_KEY='samma-access-key-som-pa-docker-varden'
-export S3_SECRET_KEY='samma-hemlighet-som-pa-docker-varden'
-export OLLAMA_BASE_URL="http://${DOCKER_HOST_IP}:11434"
-SPRING_DOCKER_COMPOSE_ENABLED=false ./mvnw spring-boot:run
-```
-
-Starta frontend som vanligt i en annan terminal. Om backend körs på en annan dator än frontendens Vite-server, sätt proxyns mål när du startar Vite, till exempel `VITE_API_PROXY_TARGET=http://192.168.1.30:8080 npm run dev` från `frontend/` (byt adressen mot backendens IP). Standardmålet är fortfarande `http://localhost:8080`.
-
-Brandväggen på Docker-värden måste tillåta anslutningar från appdatorn till portarna `5432`, `3900` och `11434`. Begränsa åtkomsten till appdatorns IP eller ett VPN och exponera inte dessa portar direkt mot internet: trafiken är inte TLS-skyddad, Ollama saknar autentisering och API:t har ingen inloggning. `HOST_BIND_ADDRESS` är som standard `127.0.0.1`, så lokala utvecklingsinstallationer förblir endast lokala.
 
 ## API
 
