@@ -2,37 +2,9 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { LatLngTuple } from 'leaflet'
 import { AreaMap } from './AreaMap'
 import './Workspace.css'
-
-type Area = {
-  id: string
-  name: string
-  description: string | null
-  geometry: unknown
-  createdAt: string
-}
-
-type Photo = {
-  id: string
-  originalFilename: string
-  contentType: string
-  size: number
-  createdAt: string
-  downloadUrl: string
-  containsSnow: boolean | null
-  snowAnalysisStatus: 'COMPLETED' | 'NOT_CONFIGURED' | 'FAILED'
-}
-
-type Bid = {
-  id: string
-  areaId: string
-  contractorName: string
-  contractorEmail: string
-  amount: number | string
-  message: string | null
-  createdAt: string
-}
-
-type Feedback = { type: 'error' | 'success'; text: string }
+import { Header } from './components/Header'
+import type { Area, Photo, Bid, Feedback } from './types'
+import { AreaList } from './components/AreaList'
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, init)
@@ -168,6 +140,17 @@ function App() {
     }
   }, [selectedAreaId])
 
+  function selectArea(id: string) {
+    if (id === selectedAreaId) return
+
+    setSelectedArea(null)
+    setPhotos([])
+    setBids([])
+    setLoadingDetails(true)
+    setSelectedAreaId(id)
+    setFeedback(null)
+  }
+
   async function createArea(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setFeedback(null)
@@ -269,13 +252,7 @@ function App() {
 
   return (
     <>
-      <header className="topbar">
-        <a className="brand" href="/" aria-label="Snöröjning, startsida">
-          <span className="brand-mark" aria-hidden="true">❄</span>
-          <span>Snöröjning</span>
-        </a>
-        <span className="topbar-label">Områden och anbud</span>
-      </header>
+      <Header />
 
       <main className="page-shell">
         <section className="intro">
@@ -340,44 +317,13 @@ function App() {
               </form>
             </section>
 
-            <section className="panel area-list-panel">
-              <div className="section-heading">
-                <div>
-                  <p className="eyebrow">ÖVERSIKT</p>
-                  <h2>Registrerade områden</h2>
-                </div>
-                <span className="count-badge">{areas.length}</span>
-              </div>
-              {loadingAreas && <p className="muted">Hämtar områden…</p>}
-              {areaError && <p className="error-text">{areaError}</p>}
-              {!loadingAreas && !areaError && areas.length === 0 && (
-                <p className="empty-state">Inga områden ännu. Skapa det första med formuläret ovan.</p>
-              )}
-              <div className="area-list">
-                {areas.map((area) => (
-                  <button
-                    className={`area-list-item${selectedAreaId === area.id ? ' area-list-item-selected' : ''}`}
-                    key={area.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedArea(null)
-                      setPhotos([])
-                      setBids([])
-                      setLoadingDetails(true)
-                      setSelectedAreaId(area.id)
-                      setFeedback(null)
-                    }}
-                  >
-                    <span className="area-dot" aria-hidden="true" />
-                    <span className="area-list-copy">
-                      <strong>{area.name}</strong>
-                      <span>{area.description || 'Ingen beskrivning'}</span>
-                    </span>
-                    <span className="area-chevron" aria-hidden="true">›</span>
-                  </button>
-                ))}
-              </div>
-            </section>
+            <AreaList
+                areas={areas}
+                selectedAreaId={selectedAreaId}
+                loadingAreas={loadingAreas}
+                areaError={areaError}
+                onSelectArea={selectArea}
+            />
           </div>
 
           <div className="right-column">
