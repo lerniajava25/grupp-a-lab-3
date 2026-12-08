@@ -5,6 +5,7 @@ import './Workspace.css'
 import { Header } from './components/Header'
 import type { Area, Photo, Bid, Feedback } from './types'
 import { AreaList } from './components/AreaList'
+import { PhotoSection } from './components/PhotoSection'
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, init)
@@ -369,49 +370,14 @@ function App() {
                   </section>
                 )}
 
-                <section className="panel">
-                  <div className="section-heading">
-                    <div>
-                      <p className="eyebrow">DOKUMENTATION</p>
-                      <h2>Bilder <span className="inline-count">{photos.length}</span></h2>
-                    </div>
-                    <span className="heading-icon" aria-hidden="true">▧</span>
-                  </div>
-                  <form className="upload-row" onSubmit={uploadPhoto}>
-                    <label className="file-picker">
-                      <span>{photoFile ? photoFile.name : 'Välj en bild…'}</span>
-                      <input
-                        ref={photoInput}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        onChange={(event) => setPhotoFile(event.target.files?.[0] ?? null)}
-                      />
-                    </label>
-                    <button className="button button-secondary" type="submit" disabled={uploadingPhoto || !photoFile}>
-                      {uploadingPhoto ? 'Laddar upp…' : 'Ladda upp'}
-                    </button>
-                  </form>
-                  <p className="field-hint upload-hint">JPEG, PNG eller WebP · max 10 MB</p>
-                  <p className="field-hint">Bilder kontrolleras automatiskt med AI. Bedömningen kan vara felaktig.</p>
-                  {photos.length === 0 && <p className="empty-state">Inga bilder har lagts till för området.</p>}
-                  {photos.length > 0 && (
-                    <div className="photo-grid">
-                      {photos.map((photo) => (
-                        <a className="photo-card" href={photo.downloadUrl} target="_blank" rel="noreferrer" key={photo.id}>
-                          <img src={photo.downloadUrl} alt={photo.originalFilename} loading="lazy" />
-                          <span>{photo.originalFilename}</span>
-                          <span className={`snow-analysis snow-analysis-${photo.snowAnalysisStatus.toLowerCase()}`}>
-                            {photo.snowAnalysisStatus === 'COMPLETED'
-                              ? photo.containsSnow ? 'Snö hittades' : 'Ingen snö hittades'
-                              : photo.snowAnalysisStatus === 'NOT_CONFIGURED'
-                                ? 'AI-analys ej konfigurerad'
-                                : 'AI-analys misslyckades'}
-                          </span>
-                        </a>
-                      ))}
-                    </div>
-                  )}
-                </section>
+                <PhotoSection
+                    photos={photos}
+                    photoFile={photoFile}
+                    uploadingPhoto={uploadingPhoto}
+                    photoInput={photoInput}
+                    onFileChange={setPhotoFile}
+                    onUpload={uploadPhoto}
+                />
 
                 <section className="panel">
                   <div className="section-heading">

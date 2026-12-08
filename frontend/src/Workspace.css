@@ -761,3 +761,12 @@ p {
     grid-template-columns: 1fr;
   }
 }
+
+.analysis-loading {
+  padding: 12px;
+  margin: 12px 0;
+  background-color: #e8f0fa;
+  color: #25476a;
+  border-radius: 8px;
+  font-size: 14px;
+}
