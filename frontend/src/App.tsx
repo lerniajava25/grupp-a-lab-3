@@ -3,7 +3,7 @@ import type { LatLngTuple } from 'leaflet'
 import { AreaMap } from './AreaMap'
 import './Workspace.css'
 import { Header } from './components/Header'
-import type { Area, Photo, Bid, Feedback } from './types'
+import type { Area, Photo, Bid, Feedback, View } from './types'
 import { AreaList } from './components/AreaList'
 import { PhotoSection } from './components/PhotoSection'
 
@@ -60,6 +60,7 @@ function getPolygonPoints(value: unknown): LatLngTuple[] {
 }
 
 function App() {
+  const [activeView, setActiveView] = useState<View>('customer')
   const [areas, setAreas] = useState<Area[]>([])
   const [selectedAreaId, setSelectedAreaId] = useState('')
   const [selectedArea, setSelectedArea] = useState<Area | null>(null)
@@ -253,13 +254,20 @@ function App() {
 
   return (
     <>
-      <Header />
+      <Header
+          activeView={activeView}
+          onViewChange={setActiveView}
+      />
 
       <main className="page-shell">
         <section className="intro">
           <p className="eyebrow">VINTERTJÄNSTER · LOKALT</p>
           <h1>Snöröjning, samlad på ett ställe.</h1>
-          <p>Registrera ytor, bifoga bilder och hantera inkomna anbud.</p>
+          <p>
+            {activeView === 'customer'
+                ? 'Registrera ytor, bifoga bilder och se inkomna anbud.'
+                : 'Hitta områden som behöver snöröjning och lämna anbud.'}
+          </p>
         </section>
 
         {feedback && (
@@ -271,7 +279,8 @@ function App() {
 
         <div className="dashboard-grid">
           <div className="left-column">
-            <section className="panel">
+            {activeView === 'customer' && (
+                <section className="panel">
               <div className="section-heading">
                 <div>
                   <p className="eyebrow">BESTÄLLARE</p>
@@ -317,6 +326,7 @@ function App() {
                 </button>
               </form>
             </section>
+                )}
 
             <AreaList
                 areas={areas}
@@ -377,16 +387,22 @@ function App() {
                     photoInput={photoInput}
                     onFileChange={setPhotoFile}
                     onUpload={uploadPhoto}
+                    canUpload={activeView === 'customer'}
                 />
 
                 <section className="panel">
                   <div className="section-heading">
                     <div>
-                      <p className="eyebrow">ENTREPRENÖRER</p>
-                      <h2>Lämna anbud</h2>
+                      <p className="eyebrow">ANBUD</p>
+                      <h2>
+                        {activeView === 'customer' ? 'Inkomna anbud' : 'Lämna anbud'}
+                      </h2>
                     </div>
                     <span className="heading-icon" aria-hidden="true">↗</span>
                   </div>
+
+                  {activeView === 'contractor' && (
+
                   <form className="form-stack bid-form" onSubmit={submitBid}>
                     <div className="form-row">
                       <label>
@@ -410,10 +426,14 @@ function App() {
                       {submittingBid ? 'Skickar…' : 'Skicka anbud'}
                     </button>
                   </form>
-                  <div className="bids-heading">
-                    <h3>Inkomna anbud</h3>
-                    <span className="count-badge">{bids.length}</span>
-                  </div>
+                      )}
+
+                  {activeView === 'customer' && (
+                      <>
+                      <div className="bids-heading">
+                        <h3>Antal anbud</h3>
+                        <span className="count-badge">{bids.length}</span>
+                      </div>
                   {bids.length === 0 && <p className="empty-state">Inga anbud har kommit in ännu.</p>}
                   <div className="bid-list">
                     {bids.map((bid) => (
@@ -432,6 +452,9 @@ function App() {
                       </article>
                     ))}
                   </div>
+
+                      </>
+                  )}
                 </section>
               </>
             )}

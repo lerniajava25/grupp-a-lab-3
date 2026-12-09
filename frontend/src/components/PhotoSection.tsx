@@ -8,6 +8,7 @@ type PhotoSectionProps = {
     photoInput: RefObject<HTMLInputElement | null>
     onFileChange: (file: File | null) => void
     onUpload: (event: FormEvent<HTMLFormElement>) => void
+    canUpload: boolean
 }
 
 export function PhotoSection({
@@ -16,7 +17,8 @@ export function PhotoSection({
                                  uploadingPhoto,
                                  photoInput,
                                  onFileChange,
-                                 onUpload
+                                 onUpload,
+                                 canUpload
                              }: PhotoSectionProps) {
     return (
         <section className="panel">
@@ -27,6 +29,9 @@ export function PhotoSection({
                 </div>
                 <span className="heading-icon" aria-hidden="true">▧</span>
             </div>
+
+            {canUpload && (
+                <>
 
             <form className="upload-row" onSubmit={onUpload}>
                 <label className="file-picker">
@@ -51,6 +56,9 @@ export function PhotoSection({
             <p className="field-hint upload-hint">
                 JPEG, PNG eller WebP · max 10 MB
             </p>
+
+                </>
+            )}
 
             {uploadingPhoto && (
                 <p className="analysis-loading" role="status">

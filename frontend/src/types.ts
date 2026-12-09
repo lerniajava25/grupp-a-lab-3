@@ -32,5 +32,7 @@ export type Feedback = {
     text: string
 }
 
+export type View = 'customer' | 'contractor'
+
 
 
