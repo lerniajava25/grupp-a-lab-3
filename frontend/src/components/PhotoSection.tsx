@@ -24,8 +24,7 @@ export function PhotoSection({
         <section className="panel">
             <div className="section-heading">
                 <div>
-                    <p className="eyebrow">DOKUMENTATION</p>
-                    <h2>Bilder <span className="inline-count">{photos.length}</span></h2>
+                    <h2>Bilder och AI-analys</h2>
                 </div>
                 <span className="heading-icon" aria-hidden="true">▧</span>
             </div>

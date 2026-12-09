@@ -242,12 +242,15 @@ function App() {
 
       <main className="page-shell">
         <section className="intro">
-          <p className="eyebrow">VINTERTJÄNSTER · LOKALT</p>
-          <h1>Snöröjning, samlad på ett ställe.</h1>
+          <h1>
+            {activeView === 'customer'
+                ? 'Beställ snöröjning'
+                : 'Hitta snöröjningsuppdrag'}
+          </h1>
           <p>
             {activeView === 'customer'
-                ? 'Registrera ytor, bifoga bilder och se inkomna anbud.'
-                : 'Hitta områden som behöver snöröjning och lämna anbud.'}
+                ? 'Registrera ett område, lägg till bilder och ta emot anbud från snöröjare.'
+                : 'Utforska registrerade områden, se bilder och lämna anbud på uppdrag.'}
           </p>
         </section>
 
@@ -263,13 +266,13 @@ function App() {
               <div className="section-heading">
                 <div>
                   <p className="eyebrow">ÖVERSIKT</p>
-                  <h2>Tillgängliga områden</h2>
+                  <h2>Områden för snöröjning</h2>
                 </div>
                 <span className="count-badge">{areas.length}</span>
               </div>
 
               <p className="field-hint">
-                Klicka på ett område på kartan för att visa dess detaljer.
+                Välj ett område på kartan för att visa information och lämna anbud.
               </p>
 
               <OverviewMap
@@ -298,7 +301,7 @@ function App() {
               <div className="section-heading">
                 <div>
                   <p className="eyebrow">BESTÄLLARE</p>
-                  <h2>Skapa område</h2>
+                  <h2>Registrera område</h2>
                 </div>
                 <span className="heading-icon" aria-hidden="true">＋</span>
               </div>
@@ -309,11 +312,11 @@ function App() {
                 </label>
                 <label>
                   Beskrivning
-                  <textarea value={areaDescription} onChange={(event) => setAreaDescription(event.target.value)} maxLength={2000} rows={3} placeholder="Vad behöver snöröjaren känna till?" />
+                  <textarea value={areaDescription} onChange={(event) => setAreaDescription(event.target.value)} maxLength={2000} rows={3} placeholder="Beskriv området och eventuella önskemål" />
                 </label>
                 <div className="map-field">
                   <div className="map-field-heading">
-                    <span>Markera området på kartan</span>
+                    <span>Rita området på kartan</span>
                     <span className="field-hint">Minst 3 punkter</span>
                   </div>
                   <div className="map-toolbar">

@@ -19,8 +19,7 @@ export function AreaList({
         <section className="panel area-list-panel">
             <div className="section-heading">
                 <div>
-                    <p className="eyebrow">ÖVERSIKT</p>
-                    <h2>Registrerade områden</h2>
+                    <h2>Områdeslista</h2>
                 </div>
                 <span className="count-badge">{areas.length}</span>
             </div>
