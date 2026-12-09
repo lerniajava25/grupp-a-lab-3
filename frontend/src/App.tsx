@@ -6,6 +6,8 @@ import { Header } from './components/Header'
 import type { Area, Photo, Bid, Feedback, View } from './types'
 import { AreaList } from './components/AreaList'
 import { PhotoSection } from './components/PhotoSection'
+import { getPolygonPoints } from './geometry'
+import { OverviewMap } from './components/OverviewMap'
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, init)
@@ -36,27 +38,6 @@ function jsonPost(body: unknown): RequestInit {
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat('sv-SE', { dateStyle: 'medium' }).format(new Date(value))
-}
-
-function getPolygonPoints(value: unknown): LatLngTuple[] {
-  if (!value || typeof value !== 'object') return []
-
-  const geometry = value as { type?: unknown; coordinates?: unknown; geometry?: unknown }
-  const source = geometry.type === 'Feature' ? geometry.geometry : geometry
-  if (!source || typeof source !== 'object') return []
-
-  const shape = source as { type?: unknown; coordinates?: unknown }
-  const coordinates = shape.type === 'Polygon'
-    ? (shape.coordinates as unknown[])?.[0]
-    : shape.type === 'MultiPolygon'
-      ? ((shape.coordinates as unknown[])?.[0] as unknown[])?.[0]
-      : undefined
-
-  if (!Array.isArray(coordinates)) return []
-  return coordinates.flatMap((position): LatLngTuple[] => {
-    if (!Array.isArray(position) || typeof position[0] !== 'number' || typeof position[1] !== 'number') return []
-    return [[position[1], position[0]]]
-  })
 }
 
 function App() {
@@ -275,6 +256,39 @@ function App() {
             {feedback.text}
             <button type="button" className="dismiss-button" onClick={() => setFeedback(null)} aria-label="Stäng meddelande">×</button>
           </div>
+        )}
+
+        {activeView === 'contractor' && (
+            <section className="panel overview-map-panel">
+              <div className="section-heading">
+                <div>
+                  <p className="eyebrow">ÖVERSIKT</p>
+                  <h2>Tillgängliga områden</h2>
+                </div>
+                <span className="count-badge">{areas.length}</span>
+              </div>
+
+              <p className="field-hint">
+                Klicka på ett område på kartan för att visa dess detaljer.
+              </p>
+
+              <OverviewMap
+                  areas={areas}
+                  selectedAreaId={selectedAreaId}
+                  onSelectArea={selectArea}
+              />
+
+              <div className="map-legend">
+    <span>
+        <span className="legend-color available" />
+        Registrerat område
+    </span>
+                <span>
+        <span className="legend-color selected" />
+        Valt område
+    </span>
+              </div>
+            </section>
         )}
 
         <div className="dashboard-grid">

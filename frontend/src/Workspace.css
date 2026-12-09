@@ -804,6 +804,48 @@ p {
   color: var(--color-dark);
 }
 
+.overview-map-panel {
+  margin-bottom: 24px;
+}
+
+.overview-map-panel .area-map {
+  height: 420px;
+}
+
+@media (max-width: 680px) {
+  .overview-map-panel .area-map {
+    height: 300px;
+  }
+}
+
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.map-legend > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.legend-color.available {
+  background-color: #246b96;
+}
+
+.legend-color.selected {
+  background-color: #e08a24;
+}
 
 
 
