@@ -29,7 +29,7 @@ export function AreaList({
 
             {!loadingAreas && !areaError && areas.length === 0 && (
                 <p className="empty-state">
-                    Inga områden ännu. Skapa det första med formuläret ovan.
+                    Inga registrerade områden ännu.
                 </p>
             )}
 
