@@ -1,12 +1,10 @@
-# Snöröjning API
+# Snöröjning
 
-En första backendversion för snöröjningsområden, bilder och anbud. Områden lagras som PostGIS-geometrier i WGS84 (EPSG:4326), medan bildfiler lagras i en S3-kompatibel bucket i Garage.
+En app för snöröjningsområden, bilder och anbud. Områden lagras som PostGIS-geometrier i WGS84 (EPSG:4326), medan bildfiler lagras i en S3-kompatibel bucket i Garage.
 
-## Lokal utveckling
+## Kör hela appen med Docker
 
-Kräver Java 25, Docker med Docker Compose och OpenSSL.
-
-Skapa en lokal RPC-hemlighet innan du startar Garage. Filen ligger i en Git-ignorerad katalog och monteras bara in i Garage-containern:
+Kräver Docker med Docker Compose och OpenSSL. Skapa först Garages RPC-hemlighet:
 
 ```shell
 mkdir -p .secrets
@@ -14,14 +12,45 @@ openssl rand -hex 32 > .secrets/garage-rpc-secret
 chmod 600 .secrets/garage-rpc-secret
 ```
 
-Generera inte en ny nyckel varje gång du startar om tjänsterna; behåll filen för att återanvända samma hemlighet.
+Bygg appens backend- och frontend-images och starta hela stacken:
 
 ```shell
-docker compose up -d
-./mvnw spring-boot:run
+docker compose -f compose.yaml -f compose.build.yaml up -d --build
+docker compose exec ollama ollama pull gemma3:4b
 ```
 
-PostgreSQL/PostGIS och Garage körs lokalt. Standardvärdena i `compose.yaml` och `application.properties` är endast avsedda för lokal utveckling. Databas- och S3-inställningar kan ändras med miljövariablerna `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` och `S3_BUCKET`.
+Öppna [http://localhost:3000](http://localhost:3000). Modellen hämtas separat med kommandot ovan och sparas sedan i Docker-volymen `ollama-data`, så den behöver inte hämtas igen vid omstart. Nedladdningen kräver internet och flera GB diskutrymme/minne. Bildanalysen körs lokalt. Appens backend och frontend använder egna images (`snorojning-backend:latest` och `snorojning-frontend:latest`); PostgreSQL/PostGIS, Garage och Ollama är separata tjänst-images.
+
+Stoppa tjänsterna utan att radera deras data med `docker compose down`. Spara appens images till en fil:
+
+```shell
+docker save -o snorojning-app-images.tar snorojning-backend:latest snorojning-frontend:latest
+```
+
+På den andra datorn behövs Docker Compose samt `snorojning-app-images.tar`, `compose.yaml` och `garage.toml`. Kör `docker load -i snorojning-app-images.tar`, skapa `.secrets/garage-rpc-secret` med kommandona ovan, och starta med `docker compose up -d`. Compose hämtar vid behov PostgreSQL/PostGIS-, Garage- och Ollama-images från deras register. Hämta Ollama-modellen med `docker compose exec ollama ollama pull gemma3:4b`. Images-arkivet innehåller bara appens backend och frontend, inte tjänsternas data eller Ollama-modellen.
+
+Ändra lösenord och S3-nycklar från standardvärden innan delad användning genom att sätta `DATABASE_PASSWORD`, `S3_ACCESS_KEY` och `S3_SECRET_KEY` i en `.env`-fil i projektroten. Använd starka, unika värden och dela inte `.env` eller `.secrets/garage-rpc-secret` tillsammans med images. Som standard exponeras appen bara på `127.0.0.1:3000`; `HOST_BIND_ADDRESS` kan ändras för åtkomst från andra datorer. API:t saknar autentisering och TLS är inte konfigurerat, så exponera det inte direkt mot internet.
+
+## Lokal utveckling utan app-images
+
+Kräver Java 25, Node.js och npm utöver Docker med Docker Compose. Starta bara stödtjänsterna och hämta modellen:
+
+```shell
+docker compose up -d postgres garage ollama
+docker compose exec ollama ollama pull gemma3:4b
+SPRING_DOCKER_COMPOSE_ENABLED=false ./mvnw spring-boot:run
+```
+
+Starta frontendens utvecklingsserver i en annan terminal:
+
+```shell
+cd frontend
+npm install
+npm run dev
+```
+
+Frontendens utvecklingsserver finns vanligtvis på `http://localhost:5173`. Ollama-modellen samt databas- och S3-inställningar kan ändras med miljövariablerna `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` och `S3_BUCKET`.
+
 
 ## API
 
@@ -50,7 +79,7 @@ Exempel på begäran:
 - `GET /api/areas/{areaId}/photos` listar bildmetadata.
 - `GET /api/areas/{areaId}/photos/{photoId}` hämtar bilden genom API:t.
 
-Endast JPEG, PNG och WebP accepteras, med en gräns på 10 MB per bild. Bucket och S3-nycklar konfigureras via miljövariabler; bildinnehåll levereras inte publikt från Garage.
+Vid uppladdning analyserar Spring AI/Ollama bilden med den lokala visionmodellen och sparar `containsSnow` samt `snowAnalysisStatus` i fotometadatan. Statusarna är `COMPLETED`, `NOT_CONFIGURED` och `FAILED`; `FAILED` visas om Ollama inte är nåbar eller analysen misslyckas. Endast JPEG, PNG och WebP accepteras, med en gräns på 10 MB per bild. Bucket och S3-nycklar konfigureras via miljövariabler; bildinnehåll levereras inte publikt från Garage.
 
 ### Anbud
 
@@ -59,4 +88,4 @@ Endast JPEG, PNG och WebP accepteras, med en gräns på 10 MB per bild. Bucket o
 
 ## Avgränsningar
 
-Detta är en lokal API-grund: autentisering/behörigheter, kartgränssnitt, Spring AI och automatisk molndriftsättning ingår inte. Innan API:t exponeras utanför en lokal utvecklingsmiljö behöver autentisering, åtkomstkontroll, secrets-hantering och en målplattform för driftsättning väljas.
+Detta är en lokal API-grund. Innan API:t exponeras utanför en lokal utvecklingsmiljö behöver autentisering, åtkomstkontroll, secrets-hantering och en målplattform för driftsättning väljas.

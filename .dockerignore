@@ -1,0 +1,12 @@
+.git
+**/.git
+.secrets
+**/.secrets
+.env
+**/.env
+target
+**/target
+node_modules
+**/node_modules
+dist
+**/dist

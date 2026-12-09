@@ -9,5 +9,7 @@ public record PhotoResponse(
         String contentType,
         long size,
         Instant createdAt,
-        String downloadUrl) {
+        String downloadUrl,
+        Boolean containsSnow,
+        SnowAnalysisStatus snowAnalysisStatus) {
 }
