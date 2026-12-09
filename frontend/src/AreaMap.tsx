@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import type { LatLngTuple } from 'leaflet'
 import { CircleMarker, MapContainer, Polygon, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -32,6 +32,22 @@ function FitSavedArea({ points }: { points: LatLngTuple[] }) {
   return null
 }
 
+function FitDraftArea({ points }: { points: LatLngTuple[] }) {
+  const map = useMap()
+  const initialPoints = useRef(points)
+
+  useEffect(() => {
+    if (initialPoints.current.length > 0) {
+      map.fitBounds(initialPoints.current, {
+        padding: [24, 24],
+        maxZoom: 17,
+      })
+    }
+  }, [map])
+
+  return null
+}
+
 export function AreaMap({ points, savedPoints = [], isDrawing, onAddPoint }: AreaMapProps) {
   const visiblePoints = points.length > 0 ? points : savedPoints
   const polygonOptions = { color: '#24633d', fillColor: '#4d9a64', fillOpacity: 0.25, weight: 3 }
@@ -45,6 +61,7 @@ export function AreaMap({ points, savedPoints = [], isDrawing, onAddPoint }: Are
         />
         <MapClickHandler isDrawing={isDrawing} onAddPoint={onAddPoint} />
         <FitSavedArea points={savedPoints} />
+        <FitDraftArea points={points} />
         {visiblePoints.length >= 3 && <Polygon positions={visiblePoints} pathOptions={polygonOptions} />}
         {points.map((point, index) => (
           <CircleMarker
