@@ -51,6 +51,53 @@ npm run dev
 
 Frontendens utvecklingsserver finns vanligtvis på `http://localhost:5173`. Ollama-modellen samt databas- och S3-inställningar kan ändras med miljövariablerna `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` och `S3_BUCKET`.
 
+## Frontend
+
+Frontend är utvecklad med React, TypeScript och Vite.
+Kartfunktionaliteten använder Leaflet, React Leaflet och OpenStreetMap.
+
+### Beställarvy
+
+- Registrera områden med namn och beskrivning.
+- Rita områden som polygoner direkt på kartan.
+- Ladda upp bilder för dokumentation och AI-baserad snöanalys.
+- Visa registrerade områden och inkomna anbud.
+
+### Snöröjarvy
+
+- Visa samtliga registrerade områden på en interaktiv översiktskarta.
+- Välja områden via kartan eller områdeslistan.
+- Visa områdesinformation, bilder och resultat från AI-analysen.
+- Lämna anbud på registrerade områden.
+
+Gränssnittet är responsivt och anpassat för både datorer och mobila
+enheter. Användaren kan växla mellan beställarvyn och snöröjarvyn
+via navigeringen.
+
+### Komponentstruktur
+
+Frontend är uppdelad i komponenter med olika ansvarsområden.
+
+| Fil | Ansvar |
+| --- | --- |
+| App.tsx | State, API-anrop och övergripande applikationslogik. |
+| Header.tsx | Navigering mellan användarvyer. |
+| CreateAreaForm.tsx | Formulär för registrering och ritning av områden. |
+| AreaList.tsx | Lista över registrerade områden. |
+| AreaDetails.tsx | Områdesinformation och detaljkarta. |
+| AreaMap.tsx | Kartkomponent för ritning och visning av områden. |
+| OverviewMap.tsx | Interaktiv översiktskarta i snöröjarvyn. |
+| PhotoSection.tsx | Bilduppladdning, bildvisning och AI-resultat. |
+| BidSection.tsx | Anbudsformulär och visning av inkomna anbud. |
+| types.ts | Gemensamma TypeScript-typer. |
+| geometry.ts | Konvertering av koordinater mellan GeoJSON och Leaflet. |
+| Workspace.css | Utseende, layout och responsiv design. |
+
+### Kommunikation med backend
+
+Frontend kommunicerar med Spring Boot via REST API och använder
+Fetch API för att hämta och skicka data. Vid lokal utveckling
+används Vites proxy för att vidarebefordra API-anrop till backend.
 
 ## API
 
@@ -86,6 +133,45 @@ Vid uppladdning analyserar Spring AI/Ollama bilden med den lokala visionmodellen
 - `POST /api/areas/{areaId}/bids` lämnar anbud med entreprenörens namn, e-post, belopp och valfritt meddelande.
 - `GET /api/areas/{areaId}/bids` listar anbud för området.
 
+## Testning
+
+Applikationen har testats manuellt med följande funktioner:
+
+- Registrering av områden och ritning av polygoner.
+- Val av områden via områdeslista och översiktskarta.
+- Bilduppladdning och AI-analys av bilder med och utan snö.
+- Registrering och visning av flera anbud per område.
+- Växling mellan beställarvy och snöröjarvy.
+- Responsiv layout vid skärmbredderna 320, 360 och 390 px.
+- Lagring av områden, bilder och anbud efter omstart.
+
+### Frontend
+
+Kontrollera kod och bygg frontend:
+
+```shell
+cd frontend
+npm run lint
+npm run build
+```
+
+### Backend
+
+Kör automatiserade tester från projektets rotkatalog
+med stödtjänsterna igång:
+
+```shell
+SPRING_DOCKER_COMPOSE_ENABLED=false ./mvnw test
+```
+
+Vid senaste testkörningen godkändes samtliga 12 backendtester
+utan fel.
+
 ## Avgränsningar
 
 Detta är en lokal API-grund. Innan API:t exponeras utanför en lokal utvecklingsmiljö behöver autentisering, åtkomstkontroll, secrets-hantering och en målplattform för driftsättning väljas.
+
+Beställarvyn och snöröjarvyn är separata användargränssnitt,
+inte autentiserade användarroller. Samtliga registrerade
+områden är tillgängliga för båda vyerna. Anbud kan lämnas
+och visas, men inte accepteras eller avslås i nuvarande version.
