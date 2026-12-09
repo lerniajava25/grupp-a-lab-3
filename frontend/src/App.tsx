@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { LatLngTuple } from 'leaflet'
-import { AreaMap } from './AreaMap'
 import './Workspace.css'
 import { Header } from './components/Header'
 import type { Area, Photo, Bid, Feedback, View } from './types'
@@ -8,6 +7,9 @@ import { AreaList } from './components/AreaList'
 import { PhotoSection } from './components/PhotoSection'
 import { getPolygonPoints } from './geometry'
 import { OverviewMap } from './components/OverviewMap'
+import { CreateAreaForm } from './components/CreateAreaForm'
+import { AreaDetails } from './components/AreaDetails'
+import { BidSection } from './components/BidSection'
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, init)
@@ -296,54 +298,21 @@ function App() {
 
         <div className="dashboard-grid">
           <div className="left-column">
+
             {activeView === 'customer' && (
-                <section className="panel">
-              <div className="section-heading">
-                <div>
-                  <p className="eyebrow">BESTÄLLARE</p>
-                  <h2>Registrera område</h2>
-                </div>
-                <span className="heading-icon" aria-hidden="true">＋</span>
-              </div>
-              <form className="form-stack" onSubmit={createArea}>
-                <label>
-                  Områdets namn
-                  <input value={areaName} onChange={(event) => setAreaName(event.target.value)} maxLength={120} required placeholder="Till exempel Uppfart" />
-                </label>
-                <label>
-                  Beskrivning
-                  <textarea value={areaDescription} onChange={(event) => setAreaDescription(event.target.value)} maxLength={2000} rows={3} placeholder="Beskriv området och eventuella önskemål" />
-                </label>
-                <div className="map-field">
-                  <div className="map-field-heading">
-                    <span>Rita området på kartan</span>
-                    <span className="field-hint">Minst 3 punkter</span>
-                  </div>
-                  <div className="map-toolbar">
-                    <button className="button button-secondary" type="button" onClick={() => { setDraftPoints([]); setIsDrawing(true) }}>
-                      {isDrawing ? 'Börja om' : 'Rita område'}
-                    </button>
-                    <button className="button button-secondary" type="button" onClick={() => setIsDrawing(false)} disabled={!isDrawing || draftPoints.length < 3}>
-                      Klar
-                    </button>
-                    <button className="map-text-button" type="button" onClick={() => setDraftPoints((current) => current.slice(0, -1))} disabled={draftPoints.length === 0}>
-                      Ångra punkt
-                    </button>
-                    <button className="map-text-button" type="button" onClick={() => { setDraftPoints([]); setIsDrawing(false) }} disabled={draftPoints.length === 0 && !isDrawing}>
-                      Rensa
-                    </button>
-                  </div>
-                  <AreaMap points={draftPoints} isDrawing={isDrawing} onAddPoint={(point) => setDraftPoints((current) => [...current, point])} />
-                  <p className="field-hint map-instructions">
-                    {isDrawing ? 'Klicka på kartan för att lägga till hörn. Avsluta med Klar.' : `${draftPoints.length} punkt${draftPoints.length === 1 ? '' : 'er'} markerad${draftPoints.length === 1 ? '' : 'e'}.`}
-                  </p>
-                </div>
-                <button className="button button-primary" type="submit" disabled={creatingArea}>
-                  {creatingArea ? 'Skapar…' : 'Skapa område'}
-                </button>
-              </form>
-            </section>
-                )}
+                <CreateAreaForm
+                    areaName={areaName}
+                    areaDescription={areaDescription}
+                    draftPoints={draftPoints}
+                    isDrawing={isDrawing}
+                    creatingArea={creatingArea}
+                    setAreaName={setAreaName}
+                    setAreaDescription={setAreaDescription}
+                    setDraftPoints={setDraftPoints}
+                    setIsDrawing={setIsDrawing}
+                    onCreateArea={createArea}
+                />
+            )}
 
             <AreaList
                 areas={areas}
@@ -364,38 +333,13 @@ function App() {
             )}
             {selectedAreaId && (
               <>
-                <section className="panel detail-panel">
-                  {loadingDetails && !selectedArea && <p className="muted">Hämtar områdets detaljer…</p>}
-                  {selectedArea && (
-                    <>
-                      <div className="detail-title-row">
-                        <div>
-                          <p className="eyebrow">OMRÅDESDETALJER</p>
-                          <h2>{selectedArea.name}</h2>
-                        </div>
-                        <span className="status-pill"><span /> Aktivt område</span>
-                      </div>
-                      <p className="detail-description">{selectedArea.description || 'Ingen beskrivning har lagts till.'}</p>
-                      <p className="muted detail-date">Skapat {formatDate(selectedArea.createdAt)}</p>
-                      <details className="geometry-details">
-                        <summary>Visa sparad GeoJSON</summary>
-                        <pre>{JSON.stringify(selectedArea.geometry, null, 2)}</pre>
-                      </details>
-                    </>
-                  )}
-                </section>
-                {selectedArea && !loadingDetails && (
-                  <section className="panel map-preview-panel">
-                    <div className="section-heading">
-                      <div>
-                        <p className="eyebrow">KARTVY</p>
-                        <h2>Markerat område</h2>
-                      </div>
-                      <span className="heading-icon" aria-hidden="true">⌖</span>
-                    </div>
-                    <AreaMap key={selectedArea.id} points={[]} savedPoints={selectedAreaPoints} isDrawing={false} onAddPoint={() => undefined} />
-                  </section>
-                )}
+
+                <AreaDetails
+                    selectedArea={selectedArea}
+                    loadingDetails={loadingDetails}
+                    selectedAreaPoints={selectedAreaPoints}
+                    formatDate={formatDate}
+                />
 
                 <PhotoSection
                     photos={photos}
@@ -407,72 +351,22 @@ function App() {
                     canUpload={activeView === 'customer'}
                 />
 
-                <section className="panel">
-                  <div className="section-heading">
-                    <div>
-                      <p className="eyebrow">ANBUD</p>
-                      <h2>
-                        {activeView === 'customer' ? 'Inkomna anbud' : 'Lämna anbud'}
-                      </h2>
-                    </div>
-                    <span className="heading-icon" aria-hidden="true">↗</span>
-                  </div>
+                <BidSection
+                    activeView={activeView}
+                    bids={bids}
+                    contractorName={contractorName}
+                    contractorEmail={contractorEmail}
+                    bidAmount={bidAmount}
+                    bidMessage={bidMessage}
+                    submittingBid={submittingBid}
+                    setContractorName={setContractorName}
+                    setContractorEmail={setContractorEmail}
+                    setBidAmount={setBidAmount}
+                    setBidMessage={setBidMessage}
+                    onSubmitBid={submitBid}
+                    formatDate={formatDate}
+                />
 
-                  {activeView === 'contractor' && (
-
-                  <form className="form-stack bid-form" onSubmit={submitBid}>
-                    <div className="form-row">
-                      <label>
-                        Företag / namn
-                        <input value={contractorName} onChange={(event) => setContractorName(event.target.value)} maxLength={120} required placeholder="Ditt namn eller företag" />
-                      </label>
-                      <label>
-                        E-post
-                        <input type="email" value={contractorEmail} onChange={(event) => setContractorEmail(event.target.value)} maxLength={254} required placeholder="namn@exempel.se" />
-                      </label>
-                    </div>
-                    <label>
-                      Anbud (SEK)
-                      <input type="number" value={bidAmount} onChange={(event) => setBidAmount(event.target.value)} min="0.01" max="9999999999.99" step="0.01" required placeholder="0,00" />
-                    </label>
-                    <label>
-                      Meddelande <span className="optional-label">(valfritt)</span>
-                      <textarea value={bidMessage} onChange={(event) => setBidMessage(event.target.value)} maxLength={2000} rows={2} placeholder="Beskriv gärna vad som ingår i anbudet" />
-                    </label>
-                    <button className="button button-primary" type="submit" disabled={submittingBid}>
-                      {submittingBid ? 'Skickar…' : 'Skicka anbud'}
-                    </button>
-                  </form>
-                      )}
-
-                  {activeView === 'customer' && (
-                      <>
-                      <div className="bids-heading">
-                        <h3>Antal anbud</h3>
-                        <span className="count-badge">{bids.length}</span>
-                      </div>
-                  {bids.length === 0 && <p className="empty-state">Inga anbud har kommit in ännu.</p>}
-                  <div className="bid-list">
-                    {bids.map((bid) => (
-                      <article className="bid-card" key={bid.id}>
-                        <div className="bid-card-top">
-                          <div>
-                            <strong>{bid.contractorName}</strong>
-                            <a href={`mailto:${bid.contractorEmail}`}>{bid.contractorEmail}</a>
-                          </div>
-                          <strong className="bid-amount">
-                            {new Intl.NumberFormat('sv-SE', { style: 'currency', currency: 'SEK' }).format(Number(bid.amount))}
-                          </strong>
-                        </div>
-                        {bid.message && <p>{bid.message}</p>}
-                        <span className="muted bid-date">Mottaget {formatDate(bid.createdAt)}</span>
-                      </article>
-                    ))}
-                  </div>
-
-                      </>
-                  )}
-                </section>
               </>
             )}
           </div>
