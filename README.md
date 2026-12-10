@@ -98,6 +98,7 @@ Frontend är uppdelad i komponenter med olika ansvarsområden.
 Frontend kommunicerar med Spring Boot via REST API och använder
 Fetch API för att hämta och skicka data. Vid lokal utveckling
 används Vites proxy för att vidarebefordra API-anrop till backend.
+Standardvärdena i `compose.yaml` och `application.properties` är endast avsedda för lokal utveckling. Databas- och S3-inställningar kan ändras med miljövariablerna `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` och `S3_BUCKET`.
 
 ## API
 
