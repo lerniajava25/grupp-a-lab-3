@@ -168,6 +168,26 @@ SPRING_DOCKER_COMPOSE_ENABLED=false ./mvnw test
 Vid senaste testkörningen godkändes samtliga 12 backendtester
 utan fel.
 
+## Continuous Integration (CI)
+
+Projektet använder GitHub Actions för automatiserad byggning
+och testning vid push och Pull Requests mot main.
+
+Konfigurationen finns i `.github/workflows/ci.yml` och
+består av två parallella jobb:
+
+- **Backend:** Java 25 och Maven. Bygger applikationen
+  och kör tester med `./mvnw verify`.
+- **Frontend:** Node.js 22. Installerar dependencies med
+  `npm ci`, kontrollerar koden med `npm run lint` och
+  bygger applikationen med `npm run build`.
+
+Båda jobben körs i separata Ubuntu-miljöer.
+Maven- och npm-cache används för att effektivisera körningarna.
+
+Resultaten kan följas under fliken Actions i GitHub.
+Syftet är att tidigt upptäcka fel vid kodändringar.
+
 ## Avgränsningar
 
 Detta är en lokal API-grund. Innan API:t exponeras utanför en lokal utvecklingsmiljö behöver autentisering, åtkomstkontroll, secrets-hantering och en målplattform för driftsättning väljas.
