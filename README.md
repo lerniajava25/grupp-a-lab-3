@@ -158,8 +158,9 @@ npm run build
 
 ### Backend
 
-Kör automatiserade tester från projektets rotkatalog
-med stödtjänsterna igång:
+Kör automatiserade tester från projektets rotkatalog. Docker krävs;
+Testcontainers startar automatiskt en PostGIS-databas för backendens
+integrationstester:
 
 ```shell
 SPRING_DOCKER_COMPOSE_ENABLED=false ./mvnw test
